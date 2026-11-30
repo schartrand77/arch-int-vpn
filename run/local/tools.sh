@@ -172,16 +172,12 @@ function resolve_vpn_endpoints() {
 					# append remote server ip addresses to the string using comma separators
 					vpn_remote_ip_array+=(${vpn_remote_item_dns_answer})
 
-					# filter out pia website (used for wireguard token) and serverlist (used to generate list of endpoints
-					# with port forwarding enabled) as we do not need to rotate the ip for these and in fact rotating pia
-					# website breaks the ability to get the token
-					if [[ "${vpn_remote_item}" != "www.privateinternetaccess.com" && "${vpn_remote_item}" != "serverlist.piaservers.net" ]]; then
+					# PIA service addresses remain in the firewall allowlist above, but
+					# must never become OpenVPN remotes or endpoint rotation candidates.
+					if [[ "${VPN_PROV}" != "pia" || ( "${vpn_remote_item}" != "www.privateinternetaccess.com" && "${vpn_remote_item}" != "piaproxy.net" && "${vpn_remote_item}" != "serverlist.piaservers.net" ) ]]; then
 
 						# append endpoint name and ip addresses to associative array
-						vpn_remote_array+=( ["${vpn_remote_server}"]="${vpn_remote_ip_array[@]}" )
-
-						# dump associative array to file to be read back by tools.sh
-						declare -p vpn_remote_array > '/tmp/endpoints'
+						vpn_remote_array+=( ["${vpn_remote_server}"]="${vpn_remote_item_dns_answer}" )
 					fi
 
 					break
@@ -217,12 +213,16 @@ function resolve_vpn_endpoints() {
 
 			# append remote server ip addresses to the string using comma separators
 			vpn_remote_ip_array+=(${vpn_remote_server})
+			vpn_remote_array+=( ["${vpn_remote_server}"]="${vpn_remote_server}" )
 
 		fi
 
 	done
 
-	# assign array to string (cannot export array in bash) and export for use with other scripts
+	# Replace endpoint rotation data on every resolution, including literal-IP profiles.
+	declare -p vpn_remote_array > '/tmp/endpoints'
+
+	# Firewall allowlist includes VPN endpoints and PIA API/service addresses.
 	export VPN_REMOTE_IP_LIST="${vpn_remote_ip_array[*]}"
 }
 
