@@ -1,26 +1,39 @@
-name: workflow-docker-manual
-
+name: Experimental VPN image
 on:
   workflow_dispatch:
     inputs:
-      tags:
-        description: 'Enter tag name for test/dev image'
-        default: 'test'
-
+      publish:
+        description: Publish the tested image to GHCR as dev (never latest)
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  packages: write
+concurrency:
+  group: vpn-dev-publish
+  cancel-in-progress: false
 jobs:
-  call-reusable-workflow:
-    uses: binhex/templates/.github/workflows/workflow-docker-manual.yml@main
-    with:
-      tags: ${{ github.event.inputs.tags }}
-      platforms: linux/amd64,linux/arm64
-    secrets:
-      CR_PAT: ${{ secrets.CR_PAT }}
-      DOCKERHUB_PASSWORD: ${{ secrets.DOCKERHUB_PASSWORD }}
-      DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
-      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
-      EMAIL_ADDRESS: ${{ secrets.EMAIL_ADDRESS }}
-      EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
-      IMMORTALITY_PAT: ${{ secrets.IMMORTALITY_PAT }}
-      QUAY_TOKEN: ${{ secrets.QUAY_TOKEN }}
-      QUAY_USERNAME: ${{ secrets.QUAY_USERNAME }}
-      TDB_PAT: ${{ secrets.TDB_PAT }}
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash tests/endpoint-resolution.sh
+      - run: docker build --build-arg RELEASETAG=dev-${{ github.sha }} -t maintenance/arch-int-vpn:dev .
+      - run: bash tests/image-smoke.sh
+      - uses: docker/login-action@v3
+        if: inputs.publish
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish development tags after checks pass
+        if: inputs.publish
+        env:
+          IMAGE: ghcr.io/${{ github.repository }}
+        run: |
+          docker tag maintenance/arch-int-vpn:dev "$IMAGE:dev"
+          docker tag maintenance/arch-int-vpn:dev "$IMAGE:sha-${GITHUB_SHA}"
+          docker push "$IMAGE:sha-${GITHUB_SHA}"
+          docker push "$IMAGE:dev"
