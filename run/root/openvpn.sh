@@ -41,11 +41,22 @@ function create_openvpn_cli() {
 
 function add_remote_server_ip() {
 
+	local -A vpn_remote_array=()
+	local -a vpn_endpoint_ip_array=()
+	local vpn_remote_ip_item
+
+	# The firewall allowlist also contains PIA service addresses. Select only
+	# addresses belonging to the active endpoint, with its own port/protocol.
+	if [[ -f '/tmp/endpoints' ]]; then
+		source '/tmp/endpoints'
+	fi
+	IFS=' ' read -ra vpn_endpoint_ip_array <<< "${vpn_remote_array[${VPN_REMOTE_SERVER}]:-${VPN_REMOTE_SERVER}}"
+
 	# check answer is not blank, generated in start.sh, if it is blank assume bad ns or vpn remote is an ip address
 	if [[ ! -z "${VPN_REMOTE_IP}" ]]; then
 
 		# iterate through list of ip addresses and add each ip as a --remote option to ${openvpn_cli}
-		for vpn_remote_ip_item in "${vpn_remote_ip_array[@]}"; do
+		for vpn_remote_ip_item in "${vpn_endpoint_ip_array[@]}"; do
 			openvpn_cli="${openvpn_cli} --remote ${vpn_remote_ip_item} ${VPN_REMOTE_PORT} ${VPN_REMOTE_PROTOCOL}"
 		done
 

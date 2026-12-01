@@ -1,72 +1,5 @@
 #!/bin/bash
-
-# exit script if return code != 0
 set -e
-
-# app name from buildx arg, used in healthcheck to identify app and monitor correct process
-APPNAME="${1}"
-shift
-
-# release tag name from buildx arg, stripped of build ver using string manipulation
-RELEASETAG="${1}"
-shift
-
-# target arch from buildx arg
-TARGETARCH="${1}"
-shift
-
-if [[ -z "${APPNAME}" ]]; then
-	echo "[warn] App name from build arg is empty, exiting script..."
-	exit 1
-fi
-
-if [[ -z "${RELEASETAG}" ]]; then
-	echo "[warn] Release tag name from build arg is empty, exiting script..."
-	exit 1
-fi
-
-if [[ -z "${TARGETARCH}" ]]; then
-	echo "[warn] Target architecture name from build arg is empty, exiting script..."
-	exit 1
-fi
-
-# note do NOT write APPNAME and RELEASETAG to file, as this is an intermediate image
-
-# there is no package archive available for arm, thus we need to update to latest
-if [[ "${TARGETARCH}" == "arm64" ]]; then
-	# call pacman db and package updater script
-	source upd.sh
-fi
-
-# ensure we have the latest builds scripts
-refresh.sh
-
-# pacman packages
-####
-
-# define pacman packages
-pacman_packages="base-devel rust kmod openvpn privoxy ipcalc wireguard-tools libnatpmp ldns iptables"
-
-# install pre-reqs
-pacman -S --needed $pacman_packages --noconfirm
-
-# github release - microsocks
-####
-
-mkdir -p /tmp/compile
-
-# download and compile microsocks
-github.sh --install-path '/tmp/compile' --github-owner 'rofl0r' --github-repo 'microsocks' --query-type 'release' --compile-src 'make install'
-
-# cargo (rust) install - boringtun-cli
-####
-
-# install boringtun-cli using rust tool 'cargo'
-cargo install boringtun-cli
-
-# move and chmod compiled binary to /usr/local/bin
-mv /home/nobody/.cargo/bin/boringtun-cli /usr/local/bin/
-chmod +x /usr/local/bin/boringtun-cli
 
 # env vars
 ####
@@ -511,5 +444,6 @@ sed -i '/# ENVVARS_COMMON_PLACEHOLDER/{
 }' /usr/bin/init.sh
 rm /tmp/envvars_common_heredoc
 
-# cleanup
-cleanup.sh
+# Record installed packages without downloading build helper scripts.
+pacman -Q > /usr/share/maintenance/packages.txt
+rm -rf /var/cache/pacman/pkg/*
