@@ -66,3 +66,14 @@ check_case custom vpn-a.example '192.0.2.10 192.0.2.11'
     assert_equal "$openvpn_cli" 'openvpn --remote 203.0.113.9 443 tcp --remote-random' 'Literal endpoint is supported'
 )
 echo 'PASS: endpoint resolution and OpenVPN remote selection'
+
+(
+    VPN_PROV=pia VPN_REMOTE_PROTOCOL=udp VPN_CONFIG=/dev/null
+    create_openvpn_cli
+    [[ $openvpn_cli == *"--rcvbuf 4194304"* ]]
+    [[ $openvpn_cli == *"--server-poll-timeout 10"* && $openvpn_cli != *"--remap-usr1"* ]]
+    VPN_PROV=custom
+    create_openvpn_cli
+    [[ $openvpn_cli == *"--remap-usr1 SIGHUP"* ]]
+)
+echo 'PASS: PIA uses bounded remote rotation without changing other providers'

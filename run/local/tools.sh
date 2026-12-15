@@ -345,9 +345,9 @@ function check_dns() {
 				break
 			fi
 
-			# check we can resolve names before continuing (required for tools.sh/get_vpn_external_ip)
-			# note -v 'SERVER' is to prevent name server ip being matched from stdout
-			remote_dns_answer=$(drill -a -4 "${hostname}" 2> /dev/null | grep -v 'SERVER' | grep -oE '[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}' | xargs)
+			# Bound stalled lookups and only accept IPv4 answer records.
+			remote_dns_answer=$(timeout 6 dig +time=2 +tries=2 +short -4 "$hostname" A 2>/dev/null |
+				awk '/^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$/ {print; exit}')
 
 			# check answer is not blank, if it is blank assume bad ns
 			if [[ -n "${remote_dns_answer}" ]]; then
@@ -660,7 +660,7 @@ function pia_port_forward_check() {
 	echo "[info] Checking endpoint '${VPN_REMOTE_SERVER}' is port forward enabled..."
 
 	# run curl to grab api result
-	jq_query_result=$(curl --silent --insecure "${PIA_VPNINFO_API}")
+	jq_query_result=$(curl --silent --insecure --connect-timeout 5 --max-time 15 "${PIA_VPNINFO_API}")
 
 	if [[ -z "${jq_query_result}" ]]; then
 		echo "[warn] PIA endpoint API '${PIA_VPNINFO_API}' currently down, skipping endpoint port forward check"

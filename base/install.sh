@@ -4,7 +4,7 @@ release=$1
 arch=$2
 [[ "$arch" == amd64 ]] || { echo 'Only linux/amd64 is validated for this experimental fork' >&2; exit 1; }
 # Preserve signature verification; update the entire Arch system together.
-pacman -Syu --noconfirm --needed archlinux-keyring bash which gawk sed grep gzip     supervisor nano vi ldns moreutils bind net-tools dos2unix unzip unrar htop jq     ca-certificates curl openbsd-netcat rsync procps-ng iproute2 inetutils iputils     shadow util-linux psmisc gcc make rust kmod openvpn privoxy ipcalc     wireguard-tools libnatpmp iptables microsocks
+pacman -Syu --noconfirm --needed archlinux-keyring bash which gawk sed grep gzip     supervisor nano vi ldns dnsmasq moreutils bind net-tools dos2unix unzip unrar htop jq     ca-certificates curl openbsd-netcat rsync procps-ng iproute2 inetutils iputils     shadow util-linux psmisc gcc make rust kmod openvpn privoxy ipcalc     wireguard-tools libnatpmp iptables microsocks
 gcc -std=gnu99 -O2 -Wall -o /usr/bin/dumb-init /usr/share/maintenance/vendor/dumb-init/dumb-init.c
 CARGO_HOME=/tmp/maintenance-cargo cargo install --locked --version 0.7.1 --root /usr/local boringtun-cli
 pacman -Rns --noconfirm rust gcc make

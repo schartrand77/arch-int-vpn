@@ -3,7 +3,7 @@ set -euo pipefail
 image=${1:-maintenance/arch-int-vpn:dev}
 docker run --rm --network none --entrypoint bash "$image" -euc '
     for command in openvpn wg boringtun-cli privoxy microsocks dumb-init \
-        supervisord iptables-nft iptables-legacy jq drill curl dos2unix.sh; do
+        supervisord iptables-nft iptables-legacy jq dnsmasq drill curl dos2unix.sh; do
         command -v "$command" >/dev/null
     done
     bash -n /usr/bin/init.sh

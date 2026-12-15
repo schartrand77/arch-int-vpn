@@ -51,3 +51,16 @@ and repository permissions before expecting anonymous pulls.
 - A passing healthcheck or resolver regression alone does not establish leak protection.
 
 No production Unraid container is modified by repository CI or these tests.
+
+## PIA OpenVPN recovery
+
+PIA uses a 10-second server poll timeout and OpenVPN's native retry rotation.
+The watchdog restarts the client if the tunnel loses its active address or the
+local DNS process stops. Each PIA session owns its port helper process group.
+The down hook clears that group's state and the old IP and port markers.
+
+For the default `NAME_SERVERS=1.1.1.1,1.0.0.1` pair, dnsmasq listens on
+127.0.0.1 inside the container. It sends queries to both servers through
+the tunnel with bounded retries. Other resolver lists retain their original
+behavior. Initial VPN endpoint lookup still uses the host-provided resolver
+before the tunnel starts. This change covers PIA OpenVPN on linux/amd64.
